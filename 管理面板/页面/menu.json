@@ -1,0 +1,7 @@
+{
+  "title": "关联启动",
+  "icon": "Promotion",
+  "group": "设置",
+  "order": 14,
+  "page": "index.html"
+}

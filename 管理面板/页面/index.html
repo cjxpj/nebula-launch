@@ -1,0 +1,462 @@
+<style>
+  *{box-sizing:border-box}
+  html,body{background:transparent}
+  [hidden]{display:none!important}
+  .assoc{width:100%;padding:24px;display:flex;flex-direction:column;gap:16px}
+  .page-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .page-head h2{margin:0;font-size:20px;font-weight:600;color:var(--nb-fg)}
+  .page-head p{margin:6px 0 0;font-size:13px;line-height:1.7;color:var(--nb-fg-regular)}
+  .page-head .btn{margin-left:auto}
+  .card{padding:18px 20px;background:var(--nb-bg);border:1px solid var(--nb-border);border-radius:14px}
+  .dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;padding:24px 16px;text-align:center;border:2px dashed var(--nb-border);border-radius:12px;background:var(--nb-bg-overlay);transition:border-color .2s,background .2s,transform .2s}
+  .dropzone.over{border-color:var(--nb-accent);background:rgba(64,158,255,.08);transform:scale(1.005)}
+  .dropzone.busy{opacity:.72}
+  .dropzone svg{width:40px;height:40px;color:var(--nb-accent);opacity:.85}
+  .drop-title{font-size:15px;font-weight:600;color:var(--nb-fg)}
+  .drop-hint{font-size:12.5px;color:var(--nb-muted)}
+  .drop-status{min-height:20px;font-size:12.5px;color:var(--nb-accent)}
+  .drop-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  .path-row{display:flex;gap:10px;align-items:center;margin-top:14px}
+  .path-row input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--nb-border);border-radius:8px;background:var(--nb-bg-overlay);color:var(--nb-fg);font:inherit;font-size:13px;outline:none}
+  .path-row input:focus{border-color:var(--nb-accent);box-shadow:0 0 0 3px rgba(64,158,255,.16)}
+  .tip{margin:12px 0 0;font-size:12px;line-height:1.7;color:var(--nb-muted)}
+  .tip code{padding:1px 5px;font-size:11.5px;background:var(--nb-fill);border-radius:4px;color:var(--nb-fg-regular)}
+  .card-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .card-head h3{margin:0;font-size:15px;font-weight:600;color:var(--nb-fg)}
+  .hint{font-size:12px;color:var(--nb-muted)}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .item{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--nb-bg-overlay);border:1px solid var(--nb-border);border-radius:10px}
+  .item.off{opacity:.66}
+  .item-main{flex:1;min-width:0}
+  .item-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:500;color:var(--nb-fg);word-break:break-all}
+  .item-path{margin-top:2px;overflow:hidden;font-family:'Menlo','Monaco','Consolas','Courier New',monospace;font-size:11.5px;color:var(--nb-muted);text-overflow:ellipsis;white-space:nowrap}
+  .tag{display:inline-flex;align-items:center;padding:1px 7px;font-size:11.5px;line-height:1.6;border-radius:4px;border:1px solid var(--nb-border);color:var(--nb-muted)}
+  .tag.warn{color:var(--nb-danger);border-color:rgba(245,108,108,.35);background:rgba(245,108,108,.08)}
+  .ops{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .btn{padding:7px 13px;border:1px solid var(--nb-border);border-radius:7px;background:var(--nb-bg);color:var(--nb-fg);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+  .btn:hover:not(:disabled){border-color:var(--nb-accent);color:var(--nb-accent)}
+  .btn.primary{border-color:var(--nb-accent);background:var(--nb-accent);color:#fff}
+  .btn.primary:hover:not(:disabled){color:#fff;filter:brightness(1.06)}
+  .btn.danger:hover:not(:disabled){border-color:var(--nb-danger);color:var(--nb-danger)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .empty{padding:34px 12px;text-align:center;font-size:13px;color:var(--nb-muted);border:1px dashed var(--nb-border);border-radius:10px}
+  .sw{position:relative;display:inline-flex;flex:none;cursor:pointer;user-select:none}
+  .sw input{position:absolute;opacity:0;width:0;height:0}
+  .sw .track{position:relative;display:block;width:46px;height:22px;border-radius:11px;background:var(--nb-muted);transition:background .2s}
+  .sw .thumb{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .24s cubic-bezier(.34,1.56,.64,1)}
+  .sw input:checked + .track{background:var(--nb-accent)}
+  .sw input:checked + .track .thumb{transform:translateX(24px)}
+  .sw input:focus-visible + .track{box-shadow:0 0 0 3px rgba(64,158,255,.2)}
+  .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;background:var(--nb-bg-overlay);border:1px solid var(--nb-border);box-shadow:0 4px 16px rgba(0,0,0,.15);z-index:99;display:none;max-width:90%;font-size:13px;color:var(--nb-fg)}
+  .toast.err{color:var(--nb-danger)}
+  @media (max-width:720px){
+    .assoc{padding:14px}
+    .path-row{flex-direction:column;align-items:stretch}
+    .item{flex-wrap:wrap}
+    .item-main{flex-basis:100%}
+    .ops{margin-left:auto}
+  }
+</style>
+
+<div class="assoc">
+  <div class="page-head">
+    <div>
+      <h2>关联启动</h2>
+      <p>把 exe 或快捷方式拖进来，星云客户端启动时会自动拉起这里已启用的程序。</p>
+    </div>
+    <button id="refresh" class="btn" type="button">刷新</button>
+  </div>
+
+  <section class="card">
+    <div id="drop" class="dropzone" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 16V4"/>
+        <path d="M7 9l5-5 5 5"/>
+        <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+      </svg>
+      <div class="drop-title">拖拽 exe / 快捷方式到这里</div>
+      <div class="drop-hint">支持一次拖入多个文件，自动加入启动列表</div>
+      <div class="drop-actions">
+        <button id="pick" class="btn primary" type="button">选择文件</button>
+        <input id="file" type="file" multiple hidden>
+      </div>
+      <div id="dropStatus" class="drop-status"></div>
+    </div>
+    <div class="path-row">
+      <input id="pathInput" type="text" placeholder="或粘贴程序 / 快捷方式路径，例如 C:\Tools\app.exe" autocomplete="off">
+      <button id="addPath" class="btn" type="button">按路径添加</button>
+    </div>
+    <p class="tip">拖入的 exe 会复制到 <code>private/关联启动/程序/</code> 后运行；依赖同目录其它文件的大型程序建议拖入快捷方式（.lnk），或直接按原路径添加。</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h3>启动列表</h3>
+      <span id="summary" class="hint"></span>
+    </div>
+    <div id="empty" class="empty" hidden>还没有关联程序，拖入 exe 或快捷方式即可添加。</div>
+    <div id="list" class="list"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(async function () {
+  const nebula = await window.__nebulaReady
+  const api = nebula.apiPost
+  const $ = (id) => document.getElementById(id)
+  const MANAGED_DIR = 'private/关联启动/程序'
+  const CHUNK = 2 * 1024 * 1024
+
+  let items = []
+  let busy = false
+  let toastTimer = 0
+
+  function toast(msg, isErr) {
+    const el = $('toast')
+    el.textContent = msg
+    el.className = 'toast' + (isErr ? ' err' : '')
+    el.style.display = 'block'
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => { el.style.display = 'none' }, 2800)
+  }
+
+  function cleanName(name) {
+    const base = String(name || '').split(/[\\/]/).pop() || ''
+    const cleaned = base.replace(/[\\/:*?"<>|]/g, '_').trim()
+    if (!cleaned || cleaned === '.' || cleaned === '..') return ''
+    return cleaned
+  }
+
+  function uriToPath(uri) {
+    if (!/^file:\/\//i.test(String(uri || ''))) return ''
+    try {
+      const u = new URL(uri)
+      let p = decodeURIComponent(u.pathname || '')
+      if (/^\/[A-Za-z]:/.test(p)) return p.slice(1).replace(/\//g, '\\')
+      return p
+    } catch (e) {
+      return ''
+    }
+  }
+
+  function dropPaths(files, dt) {
+    const direct = files.map((f) => (f && f.path) ? String(f.path) : '')
+    if (direct.length && direct.every(Boolean)) return direct
+    let uris = []
+    try {
+      uris = String(dt.getData('text/uri-list') || '')
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter((s) => s && !s.startsWith('#'))
+    } catch (e) {}
+    if (uris.length === files.length) {
+      const parsed = uris.map(uriToPath)
+      if (parsed.length && parsed.every(Boolean)) return parsed
+    }
+    return files.map(() => '')
+  }
+
+  function readBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        const res = reader.result
+        if (typeof res === 'string') resolve(res.split(',')[1] || '')
+        else reject(new Error('读取文件失败'))
+      }
+      reader.onerror = () => reject(new Error('读取文件失败'))
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  async function uploadFile(file, targetPath, onProgress) {
+    if (file.size <= CHUNK) {
+      const data = await readBase64(file)
+      await api({ type: 'file_upload', data: { path: targetPath, data } }, { noRetry: true, timeout: 60000 })
+      if (onProgress) onProgress(100)
+      return
+    }
+    const total = Math.ceil(file.size / CHUNK)
+    const status = await api({ type: 'file_upload_status', data: { path: targetPath } }, { noRetry: true, timeout: 30000 })
+    const done = new Set(((status && status.chunks) || []).map((x) => Number(x)))
+    for (let i = 0; i < total; i++) {
+      if (done.has(i)) {
+        if (onProgress) onProgress(Math.round(((i + 1) / total) * 100))
+        continue
+      }
+      const blob = file.slice(i * CHUNK, Math.min((i + 1) * CHUNK, file.size))
+      const data = await readBase64(blob)
+      await api({ type: 'file_upload_chunk', data: { path: targetPath, index: i, total, data } }, { noRetry: true, timeout: 60000 })
+      if (onProgress) onProgress(Math.round(((i + 1) / total) * 100))
+    }
+    await api({ type: 'file_upload_merge', data: { path: targetPath, total } }, { noRetry: true, timeout: 120000 })
+    if (onProgress) onProgress(100)
+  }
+
+  function setDropBusy(flag, text) {
+    $('drop').classList.toggle('busy', !!flag)
+    $('dropStatus').textContent = text || ''
+    $('pick').disabled = !!flag
+  }
+
+  function existsByName(name) {
+    return items.some((it) => it.name === name)
+  }
+
+  async function addByPath(fileName, filePath) {
+    const name = cleanName(fileName) || cleanName(String(filePath).split(/[\\/]/).pop())
+    const payload = { path: filePath }
+    if (name) payload.name = name
+    await api({ type: 'assoc_add', data: payload }, { noRetry: true, timeout: 30000 })
+  }
+
+  async function addUploaded(file) {
+    const name = cleanName(file.name)
+    if (!name) throw new Error('文件名不合法')
+    if (existsByName(name) && !confirm('已存在同名关联项「' + name + '」，覆盖吗？')) return false
+    const target = MANAGED_DIR + '/' + name
+    await uploadFile(file, target, (pct) => {
+      setDropBusy(true, '正在上传 ' + name + '（' + pct + '%）…')
+    })
+    await api({ type: 'assoc_add', data: { name } }, { noRetry: true, timeout: 30000 })
+    return true
+  }
+
+  async function handleFiles(files, dt) {
+    if (busy || !files.length) return
+    busy = true
+    const paths = dt ? dropPaths(files, dt) : files.map(() => '')
+    let ok = 0
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        setDropBusy(true, '正在添加 ' + (i + 1) + '/' + files.length + '：' + (file.name || '文件'))
+        try {
+          let added = false
+          if (paths[i]) {
+            try {
+              await addByPath(file.name, paths[i])
+              added = true
+            } catch (e) {
+              added = false
+            }
+          }
+          if (!added) {
+            added = await addUploaded(file)
+          }
+          if (added) ok++
+        } catch (e) {
+          toast('添加失败：' + (file.name || '文件') + '：' + (e && e.message ? e.message : e), true)
+        }
+      }
+      if (ok > 0) toast('已添加 ' + ok + ' 项')
+    } finally {
+      busy = false
+      setDropBusy(false, '')
+      await load()
+    }
+  }
+
+  async function load() {
+    try {
+      const data = await api({ type: 'assoc_list' }, { noRetry: true })
+      items = Array.isArray(data && data.items) ? data.items : []
+      render()
+    } catch (e) {
+      toast('加载失败：' + (e && e.message ? e.message : e), true)
+    }
+  }
+
+  function render() {
+    const box = $('list')
+    box.innerHTML = ''
+    $('empty').hidden = items.length > 0
+    const on = items.filter((it) => it.enabled).length
+    $('summary').textContent = items.length ? ('共 ' + items.length + ' 项，已启用 ' + on + ' 项') : ''
+    for (const it of items) {
+      const row = document.createElement('div')
+      row.className = 'item' + (it.enabled ? '' : ' off')
+
+      const main = document.createElement('div')
+      main.className = 'item-main'
+      const nameLine = document.createElement('div')
+      nameLine.className = 'item-name'
+      const nameEl = document.createElement('span')
+      nameEl.textContent = it.name || ''
+      nameLine.appendChild(nameEl)
+      if (it.exists !== true) {
+        const miss = document.createElement('span')
+        miss.className = 'tag warn'
+        miss.textContent = '文件不存在'
+        nameLine.appendChild(miss)
+      }
+      if (it.managed === true) {
+        const tag = document.createElement('span')
+        tag.className = 'tag'
+        tag.textContent = '已复制'
+        nameLine.appendChild(tag)
+      }
+      const pathEl = document.createElement('div')
+      pathEl.className = 'item-path'
+      pathEl.title = it.path || ''
+      pathEl.textContent = it.path || ''
+      main.appendChild(nameLine)
+      main.appendChild(pathEl)
+
+      const ops = document.createElement('div')
+      ops.className = 'ops'
+
+      const swLabel = document.createElement('label')
+      swLabel.className = 'sw'
+      swLabel.title = it.enabled ? '已启用：随星云启动' : '已停用'
+      const sw = document.createElement('input')
+      sw.type = 'checkbox'
+      sw.checked = !!it.enabled
+      sw.disabled = busy
+      sw.addEventListener('change', async () => {
+        if (busy) return
+        const next = sw.checked
+        busy = true
+        try {
+          await api({ type: 'assoc_toggle', data: { name: it.name, enabled: next } }, { noRetry: true })
+          it.enabled = next
+          render()
+        } catch (e) {
+          sw.checked = !next
+          toast('切换失败：' + (e && e.message ? e.message : e), true)
+        } finally {
+          busy = false
+          render()
+        }
+      })
+      const track = document.createElement('span')
+      track.className = 'track'
+      const thumb = document.createElement('span')
+      thumb.className = 'thumb'
+      track.appendChild(thumb)
+      swLabel.appendChild(sw)
+      swLabel.appendChild(track)
+
+      const runBtn = document.createElement('button')
+      runBtn.type = 'button'
+      runBtn.className = 'btn'
+      runBtn.textContent = '启动'
+      runBtn.title = '立即启动一次'
+      runBtn.disabled = busy || it.exists !== true
+      runBtn.addEventListener('click', async () => {
+        if (busy) return
+        busy = true
+        render()
+        try {
+          await api({ type: 'assoc_run', data: { name: it.name } }, { noRetry: true })
+          toast('已启动 ' + (it.name || ''))
+        } catch (e) {
+          toast('启动失败：' + (e && e.message ? e.message : e), true)
+        } finally {
+          busy = false
+          render()
+        }
+      })
+
+      const delBtn = document.createElement('button')
+      delBtn.type = 'button'
+      delBtn.className = 'btn danger'
+      delBtn.textContent = '移除'
+      delBtn.disabled = busy
+      delBtn.addEventListener('click', async () => {
+        if (busy) return
+        if (!confirm('移除关联项「' + (it.name || '') + '」？')) return
+        busy = true
+        try {
+          await api({ type: 'assoc_remove', data: { name: it.name } }, { noRetry: true })
+          toast('已移除 ' + (it.name || ''))
+          await load()
+        } catch (e) {
+          toast('移除失败：' + (e && e.message ? e.message : e), true)
+        } finally {
+          busy = false
+          render()
+        }
+      })
+
+      ops.appendChild(swLabel)
+      ops.appendChild(runBtn)
+      ops.appendChild(delBtn)
+      row.appendChild(main)
+      row.appendChild(ops)
+      box.appendChild(row)
+    }
+  }
+
+  const drop = $('drop')
+  ;['dragenter', 'dragover'].forEach((ev) => {
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!busy) drop.classList.add('over')
+    })
+  })
+  ;['dragleave', 'dragend'].forEach((ev) => {
+    drop.addEventListener(ev, (e) => {
+      if (!drop.contains(e.relatedTarget)) drop.classList.remove('over')
+    })
+  })
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    drop.classList.remove('over')
+    if (busy) return
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || [])
+    if (!files.length) {
+      toast('没有检测到可添加的文件', true)
+      return
+    }
+    handleFiles(files, e.dataTransfer)
+  })
+  window.addEventListener('dragover', (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault()
+  })
+  window.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) e.preventDefault()
+  })
+
+  $('pick').addEventListener('click', () => {
+    if (!busy) $('file').click()
+  })
+  $('file').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    await handleFiles(files, null)
+  })
+
+  $('addPath').addEventListener('click', async () => {
+    if (busy) return
+    const p = $('pathInput').value.trim()
+    if (!p) {
+      toast('请填写程序或快捷方式路径', true)
+      return
+    }
+    busy = true
+    setDropBusy(true, '正在添加…')
+    try {
+      await api({ type: 'assoc_add', data: { path: p } }, { noRetry: true })
+      $('pathInput').value = ''
+      toast('已添加路径')
+    } catch (e) {
+      toast('添加失败：' + (e && e.message ? e.message : e), true)
+    } finally {
+      busy = false
+      setDropBusy(false, '')
+      await load()
+    }
+  })
+
+  $('refresh').addEventListener('click', () => {
+    if (!busy) load()
+  })
+
+  await load()
+})()
+</script>

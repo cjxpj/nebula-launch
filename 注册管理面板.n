@@ -1,0 +1,208 @@
+
+// 取列表：返回关联启动清单与每项文件是否存在（面板 assoc_list）。
+[函数]取列表
+als列:$读清单$
+als果:[]
+遍历:alsi,als项=%als列%
+    als名:%als项.name%
+    als路:%als项.path%
+    als管:%als项.managed%
+    als开:%als项.enabled%
+    als实:$实际路径 %als项%$
+    als在:$存在文件 %als实%$
+    als行:@{
+        name::%als名%
+        path::%als路%
+        managed:%als管%
+        enabled:%als开%
+        exists:%als在%
+    }
+    als果+:%als行%
+结束
+@{
+    status::ok
+    items:%als果%
+}
+
+// 加关联：新增或覆盖一条关联项；不带 path 表示面板已把文件上传到托管程序目录（面板 assoc_add）。
+[函数]加关联
+ala名:$去除左右 %接口数据.name%$
+ala路:$去除左右 %接口数据.path%$
+如果:%ala路%==
+    ala合:$名字合法 %ala名%$
+    如果:%ala合%!=true
+        返回 @错误{
+            error::文件名不合法
+        }
+    如果尾
+    ala托管:%关联程序目录%/%ala名%
+    ala实路:%工作目录%/%ala托管%
+    ala有:$存在文件 %ala实路%$
+    如果:%ala有%!=true
+        返回 @错误{
+            error::文件不存在：%ala托管%
+        }
+    如果尾
+    $存关联 %ala名% %ala托管% true$
+    返回 @{
+        status::ok
+    }
+如果尾
+如果:%ala名%==
+    ala名:$路径文件名 %ala路%$
+    如果:%ala名%==
+        ala名:关联程序
+    如果尾
+如果尾
+ala合:$名字合法 %ala名%$
+如果:%ala合%!=true
+    返回 @错误{
+        error::文件名不合法
+    }
+如果尾
+ala有:$存在文件 %ala路%$
+如果:%ala有%!=true
+    返回 @错误{
+        error::文件不存在：%ala路%
+    }
+如果尾
+$存关联 %ala名% %ala路% false$
+@{
+    status::ok
+}
+
+// 存关联：写入或替换同名关联项（保持原有顺序，新项追加到末尾）。
+[函数]存关联 名 路 管
+ac列:$读清单$
+ac新:[]
+ac换:false
+遍历:aci,ac项=%ac列%
+    ac旧名:%ac项.name%
+    如果:%ac旧名%==%名%
+        ac新+:@{
+            name::%名%
+            path::%路%
+            managed:%管%
+            enabled:true
+        }
+        ac换:true
+    否则
+        ac新+:%ac项%
+    如果尾
+结束
+如果:%ac换%!=true
+    ac新+:@{
+        name::%名%
+        path::%路%
+        managed:%管%
+        enabled:true
+    }
+如果尾
+$写清单 %ac新%$
+
+// 删关联：从清单移除并删除对应的托管文件，外部路径只移除记录（面板 assoc_remove）。
+[函数]删关联
+ad名:$去除左右 %接口数据.name%$
+ad合:$名字合法 %ad名%$
+如果:%ad合%!=true
+    返回 @错误{
+        error::名称不合法
+    }
+如果尾
+ad列:$读清单$
+ad新:[]
+遍历:adi,ad项=%ad列%
+    ad旧名:%ad项.name%
+    如果:%ad旧名%!=%ad名%
+        ad新+:%ad项%
+    否则
+        ad管:%ad项.managed%
+        如果:%ad管%==true
+            ad路:%工作目录%/%关联程序目录%/%ad名%
+            ad有:$存在文件 %ad路%$
+            如果:%ad有%==true
+                $删除文件 %ad路%$
+            如果尾
+        如果尾
+    如果尾
+结束
+$写清单 %ad新%$
+@{
+    status::ok
+}
+
+// 切换关联：修改指定关联项的启用开关（面板 assoc_toggle）。
+[函数]切换关联
+at名:$去除左右 %接口数据.name%$
+at值:%接口数据.enabled%
+at开:false
+如果:%at值%==true
+    at开:true
+如果尾
+at列:$读清单$
+at新:[]
+at找:false
+遍历:ati,at项=%at列%
+    at旧名:%at项.name%
+    如果:%at旧名%==%at名%
+        at路:%at项.path%
+        at管:%at项.managed%
+        at新+:@{
+            name::%at名%
+            path::%at路%
+            managed:%at管%
+            enabled:%at开%
+        }
+        at找:true
+    否则
+        at新+:%at项%
+    如果尾
+结束
+如果:%at找%!=true
+    返回 @错误{
+        error::未找到关联项：%at名%
+    }
+如果尾
+$写清单 %at新%$
+@{
+    status::ok
+}
+
+// 运行关联：立即拉起指定关联项（面板 assoc_run），用于面板里测试配置。
+[函数]运行关联
+ar名:$去除左右 %接口数据.name%$
+ar列:$读清单$
+遍历:ari,ar项=%ar列%
+    ar旧名:%ar项.name%
+    如果:%ar旧名%==%ar名%
+        ar路:$实际路径 %ar项%$
+        ar有:$存在文件 %ar路%$
+        如果:%ar有%!=true
+            返回 @错误{
+                error::文件不存在：%ar路%
+            }
+        如果尾
+        $启动程序 %ar路%$
+        返回 @{
+            status::ok
+        }
+    如果尾
+结束
+返回 @错误{
+    error::未找到关联项：%ar名%
+}
+
+// 名字合法：拒绝空名、路径分隔符与上跳片段，避免删改托管目录以外的文件。
+[函数]名字合法 名
+如果:%名%==
+    false
+    返回
+如果尾
+nm斜:$查找字 %名% /$
+nm背:$查找字 %名% \\$
+nm点:$查找字 %名% ..$
+如果:%nm斜%>=0||%nm背%>=0||%nm点%>=0
+    false
+    返回
+如果尾
+true
