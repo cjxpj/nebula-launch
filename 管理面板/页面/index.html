@@ -2,8 +2,8 @@
 
 <div class="assoc" id="assoc">
   <div class="toolbar">
-    <input id="pathInput" class="path-input" type="text" placeholder="输入程序路径后回车添加" autocomplete="off">
-    <button id="refresh" class="btn" type="button">刷新</button>
+    <input id="pathInput" class="nb-input path-input" type="text" placeholder="输入程序路径后回车添加" autocomplete="off">
+    <button id="refresh" class="nb-btn" type="button">刷新</button>
   </div>
   <div id="empty" class="empty">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -18,21 +18,21 @@
   <div id="busy" class="busy" hidden></div>
 </div>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="nb-toast"></div>
 
-<div id="confirmModal" class="modal" hidden>
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-    <div class="dialog-head">
+<div id="confirmModal" class="nb-modal" hidden>
+  <div class="nb-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="nb-dialog-head">
       <h3 id="confirmTitle">移除关联项</h3>
-      <button id="closeConfirm" class="close" type="button" aria-label="关闭">×</button>
+      <button id="closeConfirm" class="nb-dialog-close" type="button" aria-label="关闭">×</button>
     </div>
-    <div class="dialog-body">
+    <div class="nb-dialog-body">
       <div id="confirmText" class="confirm-text"></div>
     </div>
-    <div class="dialog-foot">
+    <div class="nb-dialog-foot">
       <span class="spacer"></span>
-      <button id="cancelRemove" class="btn" type="button">取消</button>
-      <button id="confirmRemove" class="btn danger" type="button">移除</button>
+      <button id="cancelRemove" class="nb-btn" type="button">取消</button>
+      <button id="confirmRemove" class="nb-btn nb-btn-danger" type="button">移除</button>
     </div>
   </div>
 </div>
@@ -82,7 +82,7 @@
   function toast(msg, isErr) {
     const el = $('toast')
     el.textContent = msg
-    el.className = 'toast' + (isErr ? ' err' : '')
+    el.className = 'nb-toast' + (isErr ? ' err' : '')
     el.style.display = 'block'
     clearTimeout(toastTimer)
     toastTimer = setTimeout(() => { el.style.display = 'none' }, 2800)
@@ -208,7 +208,7 @@
       nameLine.appendChild(nameEl)
       if (it.exists !== true) {
         const miss = document.createElement('span')
-        miss.className = 'tag warn'
+        miss.className = 'nb-tag danger'
         miss.textContent = '文件不存在'
         nameLine.appendChild(miss)
       }
@@ -223,7 +223,7 @@
       ops.className = 'ops'
 
       const swLabel = document.createElement('label')
-      swLabel.className = 'sw'
+      swLabel.className = 'nb-switch'
       swLabel.title = it.enabled ? '已启用：随星云启动' : '已停用'
       const sw = document.createElement('input')
       sw.type = 'checkbox'
@@ -255,7 +255,7 @@
 
       const runBtn = document.createElement('button')
       runBtn.type = 'button'
-      runBtn.className = 'btn'
+      runBtn.className = 'nb-btn'
       runBtn.textContent = '启动'
       runBtn.title = '立即启动一次'
       runBtn.disabled = busy || it.exists !== true
@@ -276,7 +276,7 @@
 
       const delBtn = document.createElement('button')
       delBtn.type = 'button'
-      delBtn.className = 'btn danger'
+      delBtn.className = 'nb-btn nb-btn-danger'
       delBtn.textContent = '移除'
       delBtn.disabled = busy
       delBtn.addEventListener('click', () => {
@@ -334,10 +334,13 @@
   function parentExplorerPath() {
     try {
       const p = window.parent && window.parent.__nebulaExplorerDragPath
-      return typeof p === 'string' ? p : ''
-    } catch (e) {
-      return ''
-    }
+      if (typeof p === 'string' && p) return p
+    } catch (e) {}
+    try {
+      const p = localStorage.getItem('nebulaExplorerDragPath')
+      if (p) return p
+    } catch (e) {}
+    return ''
   }
 
   function hasExplorerDrag(e) {
@@ -382,7 +385,20 @@
         p = e.dataTransfer.getData(EXPLORER_DRAG_TYPE)
       } catch (err) {}
       if (!p) p = parentExplorerPath()
-      if (p) entries = [{ path: p }]
+      if (!p) {
+        const files = Array.from((e.dataTransfer && e.dataTransfer.files) || [])
+        if (!files.length) {
+          try {
+            p = e.dataTransfer.getData('text/plain')
+          } catch (err) {}
+        }
+      }
+      if (p) {
+        entries = [{ path: p }]
+        try {
+          localStorage.removeItem('nebulaExplorerDragPath')
+        } catch (err) {}
+      }
     }
     if (!entries.length) {
       const files = Array.from((e.dataTransfer && e.dataTransfer.files) || [])
