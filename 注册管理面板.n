@@ -1,78 +1,130 @@
 
-// 取列表：返回关联启动清单与每项文件是否存在（面板 assoc_list）。
+// 取列表：返回关联启动清单、程序图标与是否存在，并附带当前平台供页面适配文案（面板 assoc_list）。
 [函数]取列表
 als列:$读清单$
 als果:[]
 遍历:alsi,als项=%als列%
     als名:%als项.name%
     als路:%als项.path%
-    als管:%als项.managed%
     als开:%als项.enabled%
     als实:$实际路径 %als项%$
-    als在:$存在文件 %als实%$
+    als在:false
+    als图码:
+    als图型:
+    如果:%als实%!=
+        als信:$!程序信息 %als实%$
+        如果:%报错%==
+            als在:%als信.exists%
+            als图码:$B64编码 %als信.icon%$
+            als图型:%als信.icon_type%
+        如果尾
+    如果尾
+    als图:
+    如果:%als图码%!=
+        如果:%als图型%==svg
+            als图:data:image/svg+xml;base64,%als图码%
+        否则
+            als图:data:image/png;base64,%als图码%
+        如果尾
+    如果尾
     als行:@{
         name::%als名%
         path::%als路%
-        managed:%als管%
+        icon::%als图%
         enabled:%als开%
         exists:%als在%
     }
     als果+:%als行%
 结束
+als平:%系统%
 @{
     status::ok
+    platform:%als平%
     items:%als果%
 }
 
-// 加关联：新增或覆盖一条关联项；不带 path 表示面板已把文件上传到托管程序目录（面板 assoc_add）。
+// 工作目录查找文件：按文件名、大小与修改时间在工作目录里定位本地文件，返回绝对路径（找不到或不唯一返回空）。
+[函数]工作目录查找文件 名 大小 修改
+gx名:$去除左右 %名%$
+如果:%gx名%==
+    返回
+如果尾
+gx根:$绝对路径 %工作目录%$
+gx列:$!搜索文件 %gx根% %gx名% true false$
+如果:%报错%!=
+    返回
+如果尾
+gx数:0
+gx选:
+gx系:$小写字母 %系统%$
+gx匹名:%gx名%
+如果:%gx系%==windows
+    gx匹名:$小写字母 %gx名%$
+如果尾
+遍历:gxi,gx项=%gx列%
+    gx是目:%gx项.dir%
+    如果:%gx是目%!=true
+        gx项名:%gx项.name%
+        gx比:%gx项名%
+        如果:%gx系%==windows
+            gx比:$小写字母 %gx项名%$
+        如果尾
+        如果:%gx比%==%gx匹名%
+            gx好:true
+            gx尺:%gx项.size%
+            如果:%大小%==
+            gx好:%gx好%
+            否则如果:%gx尺%!=%大小%
+                gx好:false
+            如果尾
+            gx时:%gx项.mtime%
+            如果:%修改%==
+            gx好:%gx好%
+            否则如果:%gx时%!=%修改%
+                gx好:false
+            如果尾
+            如果:%gx好%==true
+                gx数+:1
+                gx选:$路径合并 %gx根% %gx项.path%$
+            如果尾
+        如果尾
+    如果尾
+结束
+如果:%gx数%==1
+    %gx选%
+
+// 加关联：按路径新增或覆盖关联项（面板 assoc_add），只记录程序路径，不复制文件；拖入文件无路径时按名称/大小/修改时间在工作目录里定位。
 [函数]加关联
-ala名:$去除左右 %接口数据.name%$
 ala路:$去除左右 %接口数据.path%$
 如果:%ala路%==
-    ala合:$名字合法 %ala名%$
-    如果:%ala合%!=true
+    ala拖名:$去除左右 %接口数据.file_name%$
+    ala拖大:$去除左右 %接口数据.size%$
+    ala拖时:$去除左右 %接口数据.mtime%$
+    ala路:$工作目录查找文件 %ala拖名% %ala拖大% %ala拖时%$
+    如果:%ala路%==
         返回 @错误{
-            error::文件名不合法
+            error::当前星云工作目录中未找到拖入的文件：%ala拖名%
         }
     如果尾
-    ala托管:%关联程序目录%/%ala名%
-    ala实路:%工作目录%/%ala托管%
-    ala有:$存在文件 %ala实路%$
-    如果:%ala有%!=true
-        返回 @错误{
-            error::文件不存在：%ala托管%
-        }
-    如果尾
-    $存关联 %ala名% %ala托管% true$
-    返回 @{
-        status::ok
-    }
 如果尾
-如果:%ala名%==
-    ala名:$路径文件名 %ala路%$
-    如果:%ala名%==
-        ala名:关联程序
-    如果尾
-如果尾
-ala合:$名字合法 %ala名%$
-如果:%ala合%!=true
-    返回 @错误{
-        error::文件名不合法
-    }
-如果尾
-ala有:$存在文件 %ala路%$
+ala实:$绝对路径 %ala路%$
+ala有:$存在文件或文件夹 %ala实%$
 如果:%ala有%!=true
     返回 @错误{
         error::文件不存在：%ala路%
     }
 如果尾
-$存关联 %ala名% %ala路% false$
+ala名:$路径文件名 %ala实%$
+如果:%ala名%==
+    ala名:关联程序
+如果尾
+$存关联 %ala名% %ala实%$
 @{
     status::ok
 }
 
 // 存关联：写入或替换同名关联项（保持原有顺序，新项追加到末尾）。
-[函数]存关联 名 路 管
+[函数]存关联 名 路
 ac列:$读清单$
 ac新:[]
 ac换:false
@@ -82,7 +134,6 @@ ac换:false
         ac新+:@{
             name::%名%
             path::%路%
-            managed:%管%
             enabled:true
         }
         ac换:true
@@ -94,36 +145,20 @@ ac换:false
     ac新+:@{
         name::%名%
         path::%路%
-        managed:%管%
         enabled:true
     }
 如果尾
 $写清单 %ac新%$
 
-// 删关联：从清单移除并删除对应的托管文件，外部路径只移除记录（面板 assoc_remove）。
+// 删关联：从清单移除指定关联项，只删记录不动磁盘文件（面板 assoc_remove）。
 [函数]删关联
 ad名:$去除左右 %接口数据.name%$
-ad合:$名字合法 %ad名%$
-如果:%ad合%!=true
-    返回 @错误{
-        error::名称不合法
-    }
-如果尾
 ad列:$读清单$
 ad新:[]
 遍历:adi,ad项=%ad列%
     ad旧名:%ad项.name%
     如果:%ad旧名%!=%ad名%
         ad新+:%ad项%
-    否则
-        ad管:%ad项.managed%
-        如果:%ad管%==true
-            ad路:%工作目录%/%关联程序目录%/%ad名%
-            ad有:$存在文件 %ad路%$
-            如果:%ad有%==true
-                $删除文件 %ad路%$
-            如果尾
-        如果尾
     如果尾
 结束
 $写清单 %ad新%$
@@ -146,11 +181,9 @@ at找:false
     at旧名:%at项.name%
     如果:%at旧名%==%at名%
         at路:%at项.path%
-        at管:%at项.managed%
         at新+:@{
             name::%at名%
             path::%at路%
-            managed:%at管%
             enabled:%at开%
         }
         at找:true
@@ -176,7 +209,7 @@ ar列:$读清单$
     ar旧名:%ar项.name%
     如果:%ar旧名%==%ar名%
         ar路:$实际路径 %ar项%$
-        ar有:$存在文件 %ar路%$
+        ar有:$存在文件或文件夹 %ar路%$
         如果:%ar有%!=true
             返回 @错误{
                 error::文件不存在：%ar路%
@@ -192,17 +225,4 @@ ar列:$读清单$
     error::未找到关联项：%ar名%
 }
 
-// 名字合法：拒绝空名、路径分隔符与上跳片段，避免删改托管目录以外的文件。
-[函数]名字合法 名
-如果:%名%==
-    false
-    返回
-如果尾
-nm斜:$查找字 %名% /$
-nm背:$查找字 %名% \\$
-nm点:$查找字 %名% ..$
-如果:%nm斜%>=0||%nm背%>=0||%nm点%>=0
-    false
-    返回
-如果尾
-true
+
