@@ -2,7 +2,7 @@
 
 在管理面板「设置 → 关联启动」里把程序（Windows 的 exe / 快捷方式、macOS 的 .app、Linux 的可执行文件 / 脚本 / .desktop、Android 的 Termux 程序）加入列表，星云客户端启动时自动拉起已启用的程序。列表只记录程序路径，不复制文件。
 
-- 版本：1.3.3
+- 版本：1.3.4
 - 地址：`github.com/cjxpj/nebula-launch`
 
 ## 引入
